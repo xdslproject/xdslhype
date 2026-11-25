@@ -21,7 +21,7 @@ def determine_max_live_memrefs(op: builtin.ModuleOp):
 
     for nested_op in op.walk():
         if isinstance(nested_op, memref.AllocOp):
-            if not isinstance(nested_op.parent.parent.parent, scf.ForOp):
+            if not isinstance(nested_op.parent.parent.parent, scfz.ForOp):
                 for result in nested_op.results:
                     allocated_memrefs.add(result)
                     outer_memref_type = result.type
