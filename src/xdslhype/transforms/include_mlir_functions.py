@@ -7,11 +7,14 @@ from xdsl.dialects import builtin, func
 from xdsl.parser import Parser
 from xdsl.passes import ModulePass
 
+import os
+
 
 @dataclass(frozen=True)
 class IncludeMlirFunctions(ModulePass):
     name: ClassVar[str] = "include-mlir-functions"
     mlir_file: str = ""
+    filename_being_modified: str = ""
 
     def apply(self, ctx: Context, op: builtin.ModuleOp) -> None:
         if not self.mlir_file:
@@ -39,7 +42,13 @@ class IncludeMlirFunctions(ModulePass):
                 continue
             if target_op.function_type != implementation.function_type:
                 raise ValueError(f"Function signature mismatch for @{name}")
-            replacements.append((target_op, implementation, f"{name}MLIR"))
+            if self.filename_being_modified == "":
+                # If the filename is not available, we add a default suffix to avoid collisions with C++ functions
+                replacements.append((target_op, implementation, f"{name}MLIR"))
+            else:
+                # If the filename is available, we can avoid collisions with other MLIR files
+                formatted_filename = os.path.split(self.filename_being_modified)[1].split(".")[0].lower()
+                replacements.append((target_op, implementation, f"{name}_{formatted_filename}"))
 
         replacement_names = {
             declaration.sym_name.data for declaration, _, _ in replacements
